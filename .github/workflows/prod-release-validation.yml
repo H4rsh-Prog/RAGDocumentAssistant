@@ -1,0 +1,26 @@
+name: prod-release-validation
+
+on:
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-release-source:
+    name: validate release source
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: requires release source branch
+        env:
+          SOURCE_BRANCH: ${{github.head_ref}}
+        run: |
+          if [[ "$SOURCE_BRANCH" != release/* ]]; then
+            echo "Pull requests to main must come from a release/* branch."
+            echo "Current source branch: $SOURCE_BRANCH"
+            exit 1
+          fi
+
+          echo echo "Source branch is allowed: $SOURCE_BRANCH"
