@@ -34,12 +34,11 @@ public class IngestorImpl implements Ingestor {
         
         vectorStore.add(chunks);
         log.info("finished ingestion");
-        smokeRunQuery();
     }
 
-    public void smokeRunQuery(){
+    public List<Document> smokeRunQuery(String query){
         List<Document> results = vectorStore.similaritySearch(SearchRequest.builder()
-            .query("what was the name of the girl dreamer met?")
+            .query(query)
             .topK(3)
             .build());
 
@@ -48,6 +47,7 @@ public class IngestorImpl implements Ingestor {
         );
         
         log.info("finished smoke run");
+        return results;
     }
 
 }
