@@ -16,108 +16,117 @@ The project is currently an early ingestion scaffold. It establishes the Spring 
 
 ## Current Status
 
-The repository currently contains:
+This repository currently contains a working local ingestion and retrieval smoke test. It is **not yet a complete RAG application**.
 
-- A Spring Boot application entry point.
-- A placeholder `Ingestor` interface and `IngestionRequestStructure` DTO.
-- A placeholder `IngestorImpl` that throws `UnsupportedOperationException`.
-- Spring AI dependencies for Tika document extraction, Ollama embeddings, and the `VectorStore` abstraction.
+Implemented:
 
-The next implementation step is to build a synchronous ingestion stub that proves the complete extraction -> chunking -> embedding -> storage path before adding asynchronous services.
+- Spring Boot 4.2.1 application startup.
+- Apache Tika document extraction through Spring AI.
+- Token-based text splitting with 100-token chunks and 10-token overlap.
+- Ollama embeddings using `nomic-embed-text`.
+- An in-memory `SimpleVectorStore`.
+- Automatic ingestion of the bundled EPUB when the controller is created.
+- A `GET /q?q=<query>` endpoint that returns the three closest documents.
+- Unit and Spring context tests.
 
-## Intended Architecture
+Not implemented yet:
 
-The first version should remain deliberately small:
+- User-facing document upload or an ingestion API.
+- Multiple document or tenant management.
+- Persistent vector storage.
+- Grounded answer generation or an LLM chat model.
+- Citation or source metadata beyond what Spring AI supplies.
+- Authentication, authorization, and ACL filtering.
+- Retry, failure tracking, observability, or asynchronous processing.
 
-```text
-Document -> TikaDocumentReader -> TextSplitter -> EmbeddingModel -> VectorStore
-```
-
-The ingestion flow should preserve the metadata needed for retrieval and citations:
-
-- Document identifier
-- Chunk index
-- Page or section path
-- Tenant identifier
-- ACL fields
-- Embedding model and version
-- Content hash
-
-The planned long-term architecture is a small set of services connected by Kafka:
+## How the Current Flow Works
 
 ```text
-Client -> API Gateway -> Upload Service
-                              |
-                              v
-                         Kafka event
-                              |
-                    Parsing / Chunking Worker
-                              |
-                         Kafka event
-                              |
-                       Embedding Worker
-                              |
-                         Kafka event
-                              |
-                      Indexing Worker -> Vector Store
+Application startup
+        |
+        v
+Controller constructor
+        |
+        v
+IngestorImpl
+        |
+        v
+TikaDocumentReader -> TokenTextSplitter -> SimpleVectorStore
+                                                   |
+                                                   v
+                                         Ollama embeddings
+
+GET /q?q=<query>
+        |
+        v
+VectorStore.similaritySearch(topK=3)
+        |
+        v
+List<Document> JSON response
 ```
 
-The upload service should own document metadata, ACLs, and processing status. Parsing, chunking, embedding, and indexing should be independently retryable workers. Kafka messages should carry references to stored artifacts rather than entire document payloads.
+At startup, `Controller` resolves the bundled EPUB resource and calls `Ingestor.ingest(...)`. `IngestorImpl` reads the EPUB with `TikaDocumentReader`, splits it with `TokenTextSplitter`, and adds the resulting chunks to the vector store. The vector store embeds chunks through Ollama.
 
-## Technology Choices
+The same in-memory vector store is used by the `/q` endpoint. The store is rebuilt whenever the application starts and is lost when the process exits.
 
-### Current Maven Dependencies
-
-The project uses Spring Boot 4.2.1, Java 17, and Spring AI 1.0.0.
-
-- `spring-ai-tika-document-reader`: extracts text from PDF, DOCX, TXT, HTML, and other formats supported by Apache Tika.
-- `spring-ai-starter-model-ollama`: configures a local Ollama `EmbeddingModel`.
-- `spring-ai-vector-store`: provides the `VectorStore` abstraction and `SimpleVectorStore`.
-
-### Embedding Model
-
-The recommended starting model is `nomic-embed-text` through Ollama. It is local, deterministic, and avoids per-request API costs.
-
-The embedding model is a schema decision. Changing models requires re-embedding existing chunks and rebuilding the vector index. Persist the model name and dimension with each chunk from the start.
-
-### Vector Store Progression
-
-Do not learn every vector database before writing the ingestion stub. Start with `SimpleVectorStore`, then move to a persistent store when the ingestion logic is proven.
-
-1. **SimpleVectorStore**: zero infrastructure, in-memory, and suitable for a development stub only.
-2. **pgvector**: the recommended persistent target. It is PostgreSQL with a vector column and supports SQL-based metadata filtering, migrations, and backups.
-3. **Redis with RediSearch**: an alternative if Redis vector search is preferred, but it requires Redis Stack and a separate vector-specific schema.
-
-MySQL is the planned system of record for users, documents, ACLs, and status. A separate PostgreSQL + pgvector database is recommended for the retrieval index because MySQL does not have a first-class Spring AI vector-store integration.
-
-When moving from `SimpleVectorStore` to pgvector, add `spring-ai-starter-vector-store-pgvector`, configure PostgreSQL, and replace the `VectorStore` bean. Ingestion code should continue to depend on the `VectorStore` interface.
-
-## Ingestion Stub Design
-
-The first implementation should be synchronous and focused on correctness:
-
-1. Read a document with `TikaDocumentReader`.
-2. Split the extracted text with `TokenTextSplitter` or another sentence-aware splitter.
-3. Attach document, page or section, ACL, and embedding-model metadata.
-4. Embed the chunks through `EmbeddingModel`.
-5. Add the chunks to `SimpleVectorStore`.
-6. Verify the stored chunk count and run a known `similaritySearch` query.
-
-A practical starting chunk size is 512-1024 tokens with 10-15% overlap. Structure-aware splitting can be added later for documents with clear headings and sections.
-
-## Access Control
-
-ACL filtering must happen inside the vector query, not after retrieval. A post-filter can expose unauthorized chunks to application logs or the LLM context window.
-
-The authenticated principal should determine the ACL filter on the server. The business database remains the source of truth for permissions, while the vector store receives a server-derived filter expression.
-
-## Build and Run
-
-Prerequisites:
+## Technology
 
 - Java 17
-- Maven Wrapper included in `rag-document-assistant`
-- Ollama with `nomic-embed-text` available for the planned embedding path
+- Spring Boot 4.2.1
+- Spring AI BOM 2.1.1
+- Spring Web MVC
+- Spring AI Tika document reader
+- Spring AI Ollama embedding starter
+- Spring AI `VectorStore` and `SimpleVectorStore`
+- Maven Wrapper
+- JUnit 5 and Mockito
+
+The project uses the Spring AI Ollama embedding model configured in `application-local.properties`:
+
+```properties
+spring.ai.ollama.base-url=http://localhost:11434
+spring.ai.ollama.embedding.model=nomic-embed-text
+```
+
+## Repository Layout
+
+```text
+RAGDocumentAssistant/
+|-- README.md
+`-- rag-document-assistant/
+    |-- pom.xml
+    |-- mvnw / mvnw.cmd
+    `-- src/
+        |-- main/
+        |   |-- java/com/h4rsh/ingestion_service/
+        |   |   |-- RagDocumentAssistantApplication.java
+        |   |   `-- v1/
+        |   |       |-- config/Config.java
+        |   |       |-- controller/Controller.java
+        |   |       |-- dto/IngestionRequestStructure.java
+        |   |       `-- service/
+        |   `-- resources/
+        |       |-- application.properties
+        |       |-- application-local.properties
+        |       `-- WhiteNights_FiedorMikhailovichDostoievski.epub
+        `-- test/java/com/h4rsh/ingestion_service/
+```
+
+## Prerequisites
+
+- Java 17
+- Ollama running at `http://localhost:11434`
+- The `nomic-embed-text` model available in Ollama
+
+Install or pull the model with your Ollama installation, for example:
+
+```powershell
+ollama pull nomic-embed-text
+```
+
+No API key is required because the application uses a local Ollama endpoint.
+
+## Build and Run
 
 From the repository root:
 
@@ -129,78 +138,64 @@ cd rag-document-assistant
 
 On macOS or Linux, use `./mvnw` instead of `mvnw.cmd`.
 
-The application currently starts as a Spring Boot scaffold. The ingestion implementation is still incomplete.
+The application starts on the default Spring Boot port, `8080`, unless overridden.
 
-## Planned Configuration
+Because `application.properties` activates the `local` profile, the Ollama settings in `application-local.properties` are used automatically.
 
-The planned local embedding configuration is:
+## Query the Application
 
-```properties
-spring.ai.embedding.ollama.options.model=nomic-embed-text
+After startup has completed ingestion, query the vector store with:
+
+```powershell
+curl "http://localhost:8080/q?q=what%20was%20the%20name%20of%20the%20girl%20dreamer%20met"
 ```
 
-When pgvector is added, the vector dimension must match the embedding model. For `nomic-embed-text`, configure:
+The endpoint returns JSON containing the top three matching `Document` objects. The response includes the document text and metadata supplied by Spring AI.
 
-```properties
-spring.ai.vectorstore.pgvector.dimensions=768
-spring.ai.vectorstore.pgvector.initialize-schema=true
+The query endpoint is a smoke test, not a conversational RAG endpoint. It does not generate an answer or cite a source.
+
+## Tests
+
+The test suite currently has two test classes:
+
+- `RagDocumentAssistantApplicationTests`: verifies that the Spring application context loads.
+- `IngestorImplTests`: creates a mock embedding model, ingests the bundled EPUB, stores chunks in a `SimpleVectorStore`, and verifies that similarity search returns results.
+
+Run all tests with:
+
+```powershell
+cd rag-document-assistant
+.\mvnw.cmd test
 ```
 
-The dimension is baked into the vector table. Changing embedding models later requires recreating the index and re-embedding the existing chunks.
+The ingestion test uses a mock embedding model, so it does not require Ollama. The application context test may still require the Ollama model configuration to resolve its beans, depending on the Spring AI auto-configuration behavior.
 
-## Roadmap
+## Configuration Notes
 
-### MVP
+- `spring.application.name` is `rag-document-assistant`.
+- The `local` profile is active by default.
+- `TokenTextSplitter` uses a chunk size of 100 and overlap of 10.
+- `SimpleVectorStore` is created from the configured `EmbeddingModel`.
+- The application ingests the EPUB in the controller constructor, so startup is coupled to ingestion and Ollama availability.
+- The controller currently assumes that the bundled EPUB resource exists and does not handle missing resources or ingestion failures.
 
-- Implement the synchronous ingestion stub.
-- Add chunk and citation metadata.
-- Verify extraction, chunking, embedding, and similarity search.
-- Introduce `SimpleVectorStore` for local development.
+## Current Limitations
 
-### Persistent Ingestion
+- **In-memory storage:** all vectors disappear when the application stops.
+- **Startup ingestion:** the application cannot serve `/q` until the controller constructor has ingested the document.
+- **Single fixed document:** the EPUB path is hard-coded in the controller.
+- **No upload path:** callers cannot supply their own documents.
+- **No answer generation:** `/q` returns retrieved chunks only.
+- **No metadata contract:** ingestion does not add document ID, chunk index, tenant, ACL, model version, or content hash metadata.
+- **No persistence or idempotency:** restarting rebuilds the store and re-ingests the document.
+- **No security:** the endpoint has no authentication or authorization.
+- **No error handling:** ingestion failures are not translated into a documented API or recoverable state.
 
-- Add pgvector and PostgreSQL.
-- Store document metadata, ACLs, processing status, and content hashes.
-- Make ingestion idempotent.
-- Add explicit re-indexing for embedding-model or chunking changes.
+## Suggested Next Steps
 
-### Production Hardening
-
-- Move slow stages behind Kafka.
-- Add per-stage retries and dead-letter queues.
-- Add document status tracking and failure diagnostics.
-- Add authentication, authorization, and server-derived ACL filters.
-- Add metrics, traces, logs, and health checks.
-
-### RAG Features
-
-- Add query and retrieval APIs.
-- Add re-ranking.
-- Add grounded generation with citations.
-- Add caching and evaluation datasets.
-- Add multi-tenant isolation and deployment automation.
-
-## Repository Layout
-
-```text
-RAGDocumentAssistant/
-|-- README.md
-`-- rag-document-assistant/
-    |-- pom.xml
-    `-- src/
-        |-- main/
-        |   |-- java/
-        |   |   |-- com/h4rsh/ingestion_service/
-        |   |   `-- v1/
-        |   `-- resources/
-        `-- test/
-```
-
-## Key Implementation Risks
-
-- **Embedding model changes**: vectors are tied to a specific model and dimension.
-- **Poor chunking**: retrieval quality depends heavily on chunk boundaries and metadata.
-- **ACL leakage**: authorization must be enforced before retrieval reaches the LLM.
-- **Duplicate ingestion**: document and stage identity must be idempotent.
-- **Lost processing status**: failed documents need a visible and recoverable state.
-- **Over-decomposition**: the first version should not introduce separate services until independent scaling or retry boundaries are actually needed.
+1. Make ingestion explicit through a service or API instead of running it in the controller constructor.
+2. Add a document ID, chunk index, source, embedding model, and content hash to chunk metadata.
+3. Add a real query response model and a grounded answer endpoint.
+4. Replace `SimpleVectorStore` with a persistent vector store such as pgvector.
+5. Add upload support, document status, idempotency, and re-indexing.
+6. Add authentication, server-side ACL filtering, tests for authorization, and production observability.
