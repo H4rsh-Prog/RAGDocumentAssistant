@@ -7,22 +7,21 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.h4rsh.ingestion_service.v1.dto.IngestionRequestStructure;
-import com.h4rsh.ingestion_service.v1.service.Ingestor;
+import com.h4rsh.ingestion_service.v1.dto.IngestionRequest;
+import com.h4rsh.ingestion_service.v1.service.IngestionService;
 
 @RestController
 public class Controller {
     private final VectorStore vectorStore;
     
-    public Controller(Ingestor ingestor, VectorStore vectorStore) {
+    public Controller(IngestionService ingestor, VectorStore vectorStore) {
         this.vectorStore = vectorStore;
         
         URL resourceUrl = getClass().getResource("/WhiteNights_FiedorMikhailovichDostoievski.epub");
-        ingestor.ingest(new IngestionRequestStructure(resourceUrl.toString()));
+        ingestor.ingest(new IngestionRequest(resourceUrl.toString()));
     }
 
     @GetMapping("/q")

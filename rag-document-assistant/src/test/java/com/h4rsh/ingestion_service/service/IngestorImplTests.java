@@ -16,14 +16,14 @@ import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.SimpleVectorStore;
 
-import com.h4rsh.ingestion_service.v1.dto.IngestionRequestStructure;
-import com.h4rsh.ingestion_service.v1.service.impl.IngestorImpl;
+import com.h4rsh.ingestion_service.v1.dto.IngestionRequest;
+import com.h4rsh.ingestion_service.v1.service.impl.RetrievalServiceImpl;
 
 public class IngestorImplTests {
 
     @Test
     void ingestorImplIsAvailable() {
-        assertNotNull(IngestorImpl.class);
+        assertNotNull(RetrievalServiceImpl.class);
     }
 
     @Test
@@ -31,7 +31,7 @@ public class IngestorImplTests {
         URL resourceUrl = getClass().getResource("/WhiteNights_FiedorMikhailovichDostoievski.epub");
         assertNotNull(resourceUrl);
 
-        IngestionRequestStructure request = new IngestionRequestStructure(resourceUrl.toString());
+        IngestionRequest request = new IngestionRequest(resourceUrl.toString());
         EmbeddingModel embeddingModel = mock(EmbeddingModel.class);
         float[] vector = { 1.0f, 0.0f, 0.0f };
 
@@ -40,7 +40,7 @@ public class IngestorImplTests {
         when(embeddingModel.dimensions()).thenReturn(3);
 
         SimpleVectorStore vectorStore = SimpleVectorStore.builder(embeddingModel).build();
-        IngestorImpl realIngestor = new IngestorImpl(new TokenTextSplitter(), vectorStore);
+        RetrievalServiceImpl realIngestor = new RetrievalServiceImpl(new TokenTextSplitter(), vectorStore);
 
         realIngestor.ingest(request);
 
