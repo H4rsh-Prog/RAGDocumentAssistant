@@ -23,12 +23,16 @@ public class IngestionServiceImpl implements IngestionService {
 
     @Override
     public void ingest(IngestionRequest ingestionRequestStructure) {
-        TikaDocumentReader tikaDocumentReader = new TikaDocumentReader(ingestionRequestStructure.resourceUrl());
-        List<Document> documents = tikaDocumentReader.get();
-        List<Document> chunks = tokenTextSplitter.apply(documents);
+        try {
+            TikaDocumentReader tikaDocumentReader = new TikaDocumentReader(ingestionRequestStructure.resourceUrl());
+            List<Document> documents = tikaDocumentReader.get();
+            List<Document> chunks = tokenTextSplitter.apply(documents);
 
-        // TODO: CHUNK PRE-PROCESSING BEFORE VECTORIZATION
-        
-        vectorStore.add(chunks);
+            // TODO: CHUNK PRE-PROCESSING BEFORE VECTORIZATION
+            
+            vectorStore.add(chunks);
+        } catch (RuntimeException exception) {
+            throw new IllegalStateException("Failed to ingest documents into the vector store", exception);
+        }
     }
 }
