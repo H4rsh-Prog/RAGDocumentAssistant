@@ -26,8 +26,8 @@ Implemented:
 - Ollama embeddings using `nomic-embed-text`.
 - An in-memory `SimpleVectorStore`.
 - Automatic ingestion of the bundled EPUB when the controller is created.
-- A `GET /q?q=<query>` endpoint that returns the three closest documents.
-- Unit and Spring context tests.
+- A `GET /retrieve?q=<query>&k=<topK>` endpoint that returns the closest documents in a response wrapper.
+- A Spring context test.
 
 Not implemented yet:
 
@@ -56,18 +56,18 @@ TikaDocumentReader -> TokenTextSplitter -> SimpleVectorStore
                                                    v
                                          Ollama embeddings
 
-GET /q?q=<query>
+GET /retrieve?q=<query>&k=<topK>
         |
         v
-VectorStore.similaritySearch(topK=3)
+VectorStore.similaritySearch(topK=<topK>)
         |
         v
-List<Document> JSON response
+RetrievalResponse JSON wrapper
 ```
 
 At startup, `Controller` resolves the bundled EPUB resource and calls `Ingestor.ingest(...)`. `IngestorImpl` reads the EPUB with `TikaDocumentReader`, splits it with `TokenTextSplitter`, and adds the resulting chunks to the vector store. The vector store embeds chunks through Ollama.
 
-The same in-memory vector store is used by the `/q` endpoint. The store is rebuilt whenever the application starts and is lost when the process exits.
+The same in-memory vector store is used by the `/retrieve` endpoint. The store is rebuilt whenever the application starts and is lost when the process exits.
 
 ## Technology
 
@@ -103,8 +103,9 @@ RAGDocumentAssistant/
         |   |   `-- v1/
         |   |       |-- config/Config.java
         |   |       |-- controller/Controller.java
-        |   |       |-- dto/IngestionRequestStructure.java
+        |   |       |-- dto/
         |   |       `-- service/
+        |   |           `-- impl/
         |   `-- resources/
         |       |-- application.properties
         |       |-- application-local.properties
@@ -147,19 +148,18 @@ Because `application.properties` activates the `local` profile, the Ollama setti
 After startup has completed ingestion, query the vector store with:
 
 ```powershell
-curl "http://localhost:8080/q?q=what%20was%20the%20name%20of%20the%20girl%20dreamer%20met"
+curl "http://localhost:8080/retrieve?q=what%20was%20the%20name%20of%20the%20girl%20dreamer%20met&k=3"
 ```
 
-The endpoint returns JSON containing the top three matching `Document` objects. The response includes the document text and metadata supplied by Spring AI.
+The `k` parameter is optional and defaults to `3`. The endpoint returns a `RetrievalResponse` JSON object with a `response` array containing the matching `Document` objects. Each document includes the text and metadata supplied by Spring AI.
 
-The query endpoint is a smoke test, not a conversational RAG endpoint. It does not generate an answer or cite a source.
+The retrieval endpoint is a smoke test, not a conversational RAG endpoint. It does not generate an answer or cite a source.
 
 ## Tests
 
-The test suite currently has two test classes:
+The test suite currently has one test class:
 
 - `RagDocumentAssistantApplicationTests`: verifies that the Spring application context loads.
-- `IngestorImplTests`: creates a mock embedding model, ingests the bundled EPUB, stores chunks in a `SimpleVectorStore`, and verifies that similarity search returns results.
 
 Run all tests with:
 
@@ -168,7 +168,7 @@ cd rag-document-assistant
 .\mvnw.cmd test
 ```
 
-The ingestion test uses a mock embedding model, so it does not require Ollama. The application context test may still require the Ollama model configuration to resolve its beans, depending on the Spring AI auto-configuration behavior.
+The application context test uses the configured Ollama embedding model bean and may require Ollama to be available when the Spring context starts.
 
 ## Configuration Notes
 
@@ -182,10 +182,10 @@ The ingestion test uses a mock embedding model, so it does not require Ollama. T
 ## Current Limitations
 
 - **In-memory storage:** all vectors disappear when the application stops.
-- **Startup ingestion:** the application cannot serve `/q` until the controller constructor has ingested the document.
+- **Startup ingestion:** the application cannot serve `/retrieve` until the controller constructor has ingested the document.
 - **Single fixed document:** the EPUB path is hard-coded in the controller.
 - **No upload path:** callers cannot supply their own documents.
-- **No answer generation:** `/q` returns retrieved chunks only.
+- **No answer generation:** `/retrieve` returns retrieved chunks only.
 - **No metadata contract:** ingestion does not add document ID, chunk index, tenant, ACL, model version, or content hash metadata.
 - **No persistence or idempotency:** restarting rebuilds the store and re-ingests the document.
 - **No security:** the endpoint has no authentication or authorization.
