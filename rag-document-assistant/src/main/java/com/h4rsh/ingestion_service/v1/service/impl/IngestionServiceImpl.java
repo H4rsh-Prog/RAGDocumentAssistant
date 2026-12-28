@@ -1,9 +1,6 @@
 package com.h4rsh.ingestion_service.v1.service.impl;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.ai.document.Document;
 import org.springframework.ai.reader.tika.TikaDocumentReader;
@@ -24,7 +21,8 @@ public class IngestionServiceImpl implements IngestionService {
     private final DocumentHandler documentHandler;
     private final ChunkHandler chunkHandler;
 
-    public IngestionServiceImpl(TokenTextSplitter tokenTextSplitter, VectorStore vectorStore, DocumentHandler documentHandler, ChunkHandler chunkHandler) {
+    public IngestionServiceImpl(TokenTextSplitter tokenTextSplitter, VectorStore vectorStore,
+            DocumentHandler documentHandler, ChunkHandler chunkHandler) {
         this.tokenTextSplitter = tokenTextSplitter;
         this.vectorStore = vectorStore;
         this.documentHandler = documentHandler;
@@ -41,7 +39,11 @@ public class IngestionServiceImpl implements IngestionService {
             int contentHash = entity.getContentHash();
 
             List<Document> chunks = tokenTextSplitter.apply(List.of(document));
-            List<Document> metadataAwareChunks = chunkHandler.fitMetadata(chunks, documentId, contentHash, request.optionalTags()); 
+            List<Document> metadataAwareChunks = chunkHandler.fitMetadata(
+                    chunks,
+                    documentId,
+                    contentHash,
+                    request.optionalTags());
 
             vectorStore.accept(metadataAwareChunks);
         } catch (RuntimeException exception) {
