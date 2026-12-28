@@ -1,0 +1,5 @@
+{"properties": [{
+  "name": "pipeline.version",
+  "type": "java.lang.String",
+  "description": "version of the current pipeline"
+}]}
