@@ -4,16 +4,7 @@ A Java and Spring AI project for building an enterprise document assistant. User
 
 The project is currently an early ingestion scaffold. It establishes the Spring Boot application and the Spring AI dependencies needed for document extraction, embedding, and vector storage, but the ingestion pipeline is not implemented yet.
 
-## Project Goals
-
-- Ingest PDF, DOCX, TXT, and HTML documents.
-- Split documents into retrievable chunks with citation metadata.
-- Generate embeddings with a local or hosted embedding model.
-- Store vectors and metadata in a vector store.
-- Retrieve only documents and chunks the authenticated user is authorized to access.
-- Generate grounded answers with document citations.
-- Add observability, retries, and failure handling as the system matures.
-
+## Project
 ## Current Status
 
 This repository currently contains a working local ingestion and retrieval smoke test. It is **not yet a complete RAG application**.
@@ -186,6 +177,15 @@ The application context test uses the configured Ollama embedding model bean and
 - **Single fixed document:** the EPUB path is hard-coded in the controller.
 - **No upload path:** callers cannot supply their own documents.
 - **No answer generation:** `/retrieve` returns retrieved chunks only.
+ Goals
+
+- Ingest PDF, DOCX, TXT, and HTML documents.
+- Split documents into retrievable chunks with citation metadata.
+- Generate embeddings with a local or hosted embedding model.
+- Store vectors and metadata in a vector store.
+- Retrieve only documents and chunks the authenticated user is authorized to access.
+- Generate grounded answers with document citations.
+- Add observability, retries, and failure handling as the system matures.
 - **No metadata contract:** ingestion does not add document ID, chunk index, tenant, ACL, model version, or content hash metadata.
 - **No persistence or idempotency:** restarting rebuilds the store and re-ingests the document.
 - **No security:** the endpoint has no authentication or authorization.
