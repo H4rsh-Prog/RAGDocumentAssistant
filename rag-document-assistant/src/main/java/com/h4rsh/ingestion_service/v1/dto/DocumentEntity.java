@@ -7,11 +7,13 @@ import lombok.Data;
 @Data
 public class DocumentEntity {
     private String documentId;
+    private String documentName;
     private String ownerId;
     private DocumentDetails documentDetails;
     //IngestionStatus status            // TODO: Implement Status based Async Processing in pipeline
     private EmbeddingDetails embeddingDetails;
     private int contentHash;
+    //AcessControlDetails aclDetails;   // TODO: Implement ACL Auth
     
     @Data
     public static class DocumentDetails {

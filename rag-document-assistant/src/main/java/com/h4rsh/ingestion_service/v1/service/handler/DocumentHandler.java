@@ -17,7 +17,7 @@ public class DocumentHandler {
     @Value("${spring.ai.ollama.embedding.model}") String EMBEDDING_MODEL;
     @Value("${pipeline.version}") String PIPELINE_VERSION;
 
-    public DocumentEntity processDocument(Document document) {
+    public DocumentEntity processDocument(Document document, String documentName) {
         String data = document.getText();
         
         DocumentDetails documentDetails = new DocumentDetails();
@@ -29,6 +29,7 @@ public class DocumentHandler {
 
         DocumentEntity entity = new DocumentEntity();
         entity.setDocumentId(UUID.randomUUID().toString());
+        entity.setDocumentName(documentName);
         entity.setOwnerId(null);    // TODO: Implement tenent persistence
         entity.setDocumentDetails(documentDetails);
         entity.setEmbeddingDetails(embeddingDetails);
