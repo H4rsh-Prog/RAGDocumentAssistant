@@ -8,8 +8,8 @@ import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
 
-import com.h4rsh.ingestion_service.v1.dto.DocumentEntity;
 import com.h4rsh.ingestion_service.v1.dto.IngestionRequest;
+import com.h4rsh.ingestion_service.v1.dto.entity.DocumentEntity;
 import com.h4rsh.ingestion_service.v1.service.IngestionService;
 import com.h4rsh.ingestion_service.v1.service.handler.ChunkHandler;
 import com.h4rsh.ingestion_service.v1.service.handler.DocumentHandler;

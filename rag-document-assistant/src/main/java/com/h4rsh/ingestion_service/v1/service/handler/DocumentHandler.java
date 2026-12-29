@@ -6,9 +6,9 @@ import org.springframework.ai.document.Document;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import com.h4rsh.ingestion_service.v1.dto.DocumentEntity;
-import com.h4rsh.ingestion_service.v1.dto.DocumentEntity.DocumentDetails;
-import com.h4rsh.ingestion_service.v1.dto.DocumentEntity.EmbeddingDetails;
+import com.h4rsh.ingestion_service.v1.dto.entity.DocumentEntity;
+import com.h4rsh.ingestion_service.v1.dto.entity.DocumentEntity.DocumentDetails;
+import com.h4rsh.ingestion_service.v1.dto.entity.DocumentEntity.EmbeddingDetails;
 
 @Service
 public class DocumentHandler {
