@@ -15,9 +15,8 @@ public class Config {
     @Bean
     TokenTextSplitter tokenTextSplitter() {
         return TokenTextSplitter.builder()
-        .withChunkSize(100)
-        .withChunkOverlap(10)
-        .withKeepSeparator(true)
+        .withChunkSize(300)
+        .withChunkOverlap(40)
         .build();
     }
 

@@ -6,9 +6,9 @@ import org.springframework.ai.document.Document;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import com.h4rsh.ingestion_service.v1.dto.DocumentEntity;
-import com.h4rsh.ingestion_service.v1.dto.DocumentEntity.DocumentDetails;
-import com.h4rsh.ingestion_service.v1.dto.DocumentEntity.EmbeddingDetails;
+import com.h4rsh.ingestion_service.v1.repository.entity.DocumentEntity;
+import com.h4rsh.ingestion_service.v1.repository.entity.DocumentEntity.DocumentDetails;
+import com.h4rsh.ingestion_service.v1.repository.entity.DocumentEntity.EmbeddingDetails;
 
 @Service
 public class DocumentHandler {
@@ -29,7 +29,7 @@ public class DocumentHandler {
         DocumentEntity entity = new DocumentEntity();
         entity.setDocumentId(UUID.randomUUID().toString());
         entity.setDocumentName(documentName);
-        entity.setOwnerId(null);    // TODO: Implement tenent persistence
+        entity.setOwner(null);    // TODO: Implement tenant persistence
         entity.setDocumentDetails(documentDetails);
         entity.setEmbeddingDetails(embeddingDetails);
         entity.setContentHash(data.hashCode());
