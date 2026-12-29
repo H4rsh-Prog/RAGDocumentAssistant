@@ -6,17 +6,21 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ForeignKey;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 
 @Data
 @Entity
-@Table(
-    name = "document",
-    schema = "rda_schema")
+@Table(name = "document", schema = "rda_schema")
 public class DocumentEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -24,11 +28,15 @@ public class DocumentEntity {
     private String documentId;
     @Column(name = "name")
     private String documentName;
-    @Column(name = "owner_id")
-    private String ownerId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @JoinColumn(name = "owner_id", nullable = false, foreignKey = @ForeignKey(name = "fk_document_tenant"))
+    private TenantEntity ownerId;
     @Embedded
     private DocumentDetails documentDetails;
-    // IngestionStatus status // TODO: Implement Status based Async Processing in pipeline
+    // IngestionStatus status // TODO: Implement Status based Async Processing in
+    // pipeline
     @Embedded
     private EmbeddingDetails embeddingDetails;
     @Column(name = "content_hash")
