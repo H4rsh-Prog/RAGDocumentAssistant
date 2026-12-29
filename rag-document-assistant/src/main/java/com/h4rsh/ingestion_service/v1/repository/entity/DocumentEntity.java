@@ -1,4 +1,4 @@
-package com.h4rsh.ingestion_service.v1.dto.entity;
+package com.h4rsh.ingestion_service.v1.repository.entity;
 
 import java.time.LocalDateTime;
 
