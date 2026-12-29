@@ -29,7 +29,7 @@ public class DocumentHandler {
         DocumentEntity entity = new DocumentEntity();
         entity.setDocumentId(UUID.randomUUID().toString());
         entity.setDocumentName(documentName);
-        entity.setOwnerId(null);    // TODO: Implement tenent persistence
+        entity.setOwner(null);    // TODO: Implement tenant persistence
         entity.setDocumentDetails(documentDetails);
         entity.setEmbeddingDetails(embeddingDetails);
         entity.setContentHash(data.hashCode());

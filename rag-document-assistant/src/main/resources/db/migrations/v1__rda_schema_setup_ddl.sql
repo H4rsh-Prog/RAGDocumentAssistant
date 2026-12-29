@@ -20,10 +20,19 @@ TO 'rda_user'@'%';
 -- Create Tables
 -- =====================================================
 
-CREATE TABLE rda_schema.document (
-    id VARCHAR(255) NOT NULL,
+CREATE TABLE rda_schema.tenant (
+    id CHAR(36) NOT NULL,
     name VARCHAR(255),
-    owner_id VARCHAR(255),
+    password VARCHAR(255),
+
+    PRIMARY KEY (id)
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE rda_schema.document (
+    id CHAR(36) NOT NULL,
+    name VARCHAR(255),
+    owner_id CHAR(36) NOT NULL,
 
     -- Embedded DocumentDetails
     file_size BIGINT,
@@ -37,6 +46,11 @@ CREATE TABLE rda_schema.document (
 
     content_hash INT,
 
-    PRIMARY KEY (id)
+    PRIMARY KEY (id),
+    CONSTRAINT fk_document_tenant
+        FOREIGN KEY (owner_id)
+        REFERENCES rda_schema.tenant (id)
+        ON DELETE RESTRICT
+        ON UPDATE RESTRICT
 
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
