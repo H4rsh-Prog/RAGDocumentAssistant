@@ -3,6 +3,8 @@ package com.h4rsh.ingestion_service.v1.dto.entity;
 import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -24,14 +26,17 @@ public class DocumentEntity {
     private String documentName;
     @Column(name = "owner_id")
     private String ownerId;
+    @Embedded
     private DocumentDetails documentDetails;
     // IngestionStatus status // TODO: Implement Status based Async Processing in pipeline
+    @Embedded
     private EmbeddingDetails embeddingDetails;
     @Column(name = "content_hash")
     private int contentHash;
     // AcessControlDetails aclDetails; // TODO: Implement ACL Auth
 
     @Data
+    @Embeddable
     public static class DocumentDetails {
         @Column(name = "file_size")
         private long fileSizeInBytes;
@@ -42,6 +47,7 @@ public class DocumentEntity {
     }
 
     @Data
+    @Embeddable
     public static class EmbeddingDetails {
         @Column(name = "model")
         private String model;
