@@ -25,8 +25,8 @@ public class Controller {
 
     @PostMapping("ingest")
     public void postMethodName(@RequestBody IngestionRequest ingestionRequest,
-            @Header(name = "HMAC-SIGNATURE") String signature) {
-        ingestionService.ingest(ingestionRequest, signature);
+            @Header(name = "Authorization") String auth) {
+        ingestionService.ingest(ingestionRequest, auth);
     }
 
     @GetMapping("/retrieve")
