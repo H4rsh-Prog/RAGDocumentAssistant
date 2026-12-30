@@ -4,7 +4,7 @@ public record HmacRequest(
     String endpoint,
     String method,
     String tenant,
-    String payload
+    Object body
 ) {
     
 }
