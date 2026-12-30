@@ -41,7 +41,7 @@ public class IngestionServiceImpl implements IngestionService {
             DocumentEntity entity = documentHandler.processDocument(
                     document,
                     request.resourceName(),
-                    hmacService.extractTenant(signature));
+                    hmacService.prepareRequest(signature).tenant());
 
             String documentId = entity.getDocumentId();
             int contentHash = entity.getContentHash();
