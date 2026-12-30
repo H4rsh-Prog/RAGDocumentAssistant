@@ -11,19 +11,22 @@ Implemented:
 - Spring Boot 4.2.1 application startup.
 - `POST /ingest` for ingesting a document from a resource URL.
 - Apache Tika document extraction through Spring AI.
-- Token-based splitting with 100-token chunks and 10-token overlap.
+- Token-based splitting with 300-token chunks and 40-token overlap.
 - Chunk metadata for document ID, content hash, chunk index, chunk ID, page placeholder, and optional tags.
 - Ollama embeddings using `nomic-embed-text`.
 - An in-memory `SimpleVectorStore`.
 - `GET /retrieve?q=<query>&k=<topK>` for similarity search.
+- JPA entities and repositories for documents and tenants, plus MySQL datasource configuration.
 - A Spring context test.
 
-Not implemented yet:
+Not implemented or not connected end to end:
 
 - File upload or multipart ingestion.
 - Persistent vector storage.
+- Saving the transient document entity through `DocumentRepository`.
+- Tenant assignment and persistence; `DocumentHandler` currently leaves the owner as `null`.
 - Document status, idempotency, and re-indexing.
-- Tenant persistence and access-control filtering.
+- Tenant access-control filtering.
 - Grounded answer generation or a chat model.
 - Citation-aware response formatting.
 - Authentication, authorization, and production observability.
@@ -57,7 +60,9 @@ VectorStore.similaritySearch(topK=<topK>)
 RetrievalResponse { "response": [...] }
 ```
 
-`IngestionServiceImpl` reads the supplied resource URL with `TikaDocumentReader`, creates a document entity, splits the document, attaches metadata to each chunk, and adds the chunks to the vector store. `DocumentHandler` generates a UUID document ID and a Java `hashCode()`-based content hash. `ChunkHandler` assigns chunk IDs and indexes.
+`IngestionServiceImpl` reads the supplied resource URL with `TikaDocumentReader`, creates a transient document entity, splits the document, attaches metadata to each chunk, and adds the chunks to the vector store. `DocumentHandler` generates a UUID document ID and a Java `hashCode()`-based content hash. `ChunkHandler` assigns chunk IDs and indexes.
+
+The document entity is not currently saved through `DocumentRepository`, and the tenant owner is not assigned. JPA/MySQL configuration is therefore present for upcoming persistence work, but it is not required for the current vector ingestion/retrieval flow.
 
 The vector store is in memory and is recreated when the application starts. Ingested documents are lost when the process exits.
 
@@ -70,6 +75,7 @@ The vector store is in memory and is recreated when the application starts. Inge
 - Spring AI Tika document reader
 - Spring AI Ollama embedding starter
 - Spring AI `VectorStore` and `SimpleVectorStore`
+- Spring Data JPA and MySQL Connector/J
 - Maven Wrapper
 - JUnit 5
 
@@ -104,6 +110,7 @@ RAGDocumentAssistant/
 - Java 17
 - Ollama running at `http://localhost:11434`
 - The `nomic-embed-text` model available in Ollama
+- A MySQL instance at `localhost:3301` only when exercising JPA/persistence configuration
 
 Pull the embedding model with:
 
@@ -125,7 +132,9 @@ cd rag-document-assistant
 
 On macOS or Linux, use `./mvnw` instead of `mvnw.cmd`.
 
-The application uses port `8080` by default. `application.properties` activates the `local` profile, and `application-local.properties` supplies the Ollama connection and embedding model settings.
+The application uses port `8080` by default. `application.properties` activates the `local` profile, and `application-local.properties` supplies the Ollama connection, embedding model, and MySQL datasource settings.
+
+The datasource is configured for `rda_schema` at `jdbc:mysql://localhost:3301/rda_schema`. The current ingestion and retrieval path does not use `DocumentRepository` or `TenantRepository`, so it can still be exercised without persisting documents.
 
 ## API
 
@@ -192,7 +201,7 @@ The exact JSON representation of Spring AI `Document` objects is controlled by t
 ```properties
 spring.application.name=rag-document-assistant
 spring.profiles.active=local
-pipeline.version=1
+pipeline.version=alpha-v4
 ```
 
 `application-local.properties`:
@@ -200,15 +209,20 @@ pipeline.version=1
 ```properties
 spring.ai.ollama.base-url=http://localhost:11434
 spring.ai.ollama.embedding.model=nomic-embed-text
+spring.datasource.url=jdbc:mysql://localhost:3301/rda_schema?allowPublicKeyRetrieval=true&useSSL=false
+spring.datasource.username=rda_user
+spring.datasource.password=<configured-local-password>
 ```
 
-The token splitter is configured in `Config` with a chunk size of 100, overlap of 10, and separator preservation enabled.
+The token splitter is configured in `Config` with a chunk size of 300 and overlap of 40.
 
 ## Tests
 
 The test suite currently has one test class:
 
 - `RagDocumentAssistantApplicationTests`: verifies that the Spring application context loads.
+
+The test suite has no focused controller, service, repository, chunking, or retrieval tests yet.
 
 Run all tests with:
 
@@ -224,17 +238,19 @@ The context test creates the configured Ollama embedding model bean and may requ
 - **In-memory storage:** all vectors disappear when the application stops.
 - **No automatic ingestion:** callers must explicitly invoke `POST /ingest`.
 - **No file upload:** ingestion accepts a resource URL rather than uploaded bytes.
-- **No persistence or idempotency:** repeated ingestion can create duplicate chunks.
+- **No persistence or idempotency:** JPA repositories exist, but ingestion does not save documents; repeated ingestion can create duplicate chunks.
 - **No answer generation:** `/retrieve` returns retrieved chunks only.
 - **Incomplete metadata:** page numbers are placeholders, and document owner/ACL details are not implemented.
 - **No security:** the endpoints have no authentication or authorization.
 - **No production error contract:** failures are not mapped to documented HTTP error responses.
+- **Limited test coverage:** the only test checks that the application context loads.
 
 ## Suggested Next Steps
 
-1. Add multipart file upload and validate supported document types and size limits.
-2. Add document status, idempotency, re-indexing, and persistent vector storage.
-3. Add source, page, model, pipeline version, and content hash metadata to the retrieval contract.
-4. Add a grounded answer endpoint with citations.
-5. Add authentication, tenant isolation, and server-side ACL filtering.
-6. Add focused service/controller tests, retries, observability, and production error handling.
+1. Persist document and tenant entities, assign a tenant owner, and connect repository operations to ingestion.
+2. Add multipart file upload and validate supported document types and size limits.
+3. Add document status, idempotency, re-indexing, and persistent vector storage.
+4. Add source, page, model, pipeline version, and content hash metadata to the retrieval contract.
+5. Add a grounded answer endpoint with citations.
+6. Add authentication, tenant isolation, and server-side ACL filtering.
+7. Add focused service/controller tests, retries, observability, and production error handling.
