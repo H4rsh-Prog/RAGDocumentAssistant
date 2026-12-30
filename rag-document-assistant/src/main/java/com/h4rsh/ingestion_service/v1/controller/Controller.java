@@ -1,5 +1,6 @@
 package com.h4rsh.ingestion_service.v1.controller;
 
+import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -12,7 +13,6 @@ import com.h4rsh.ingestion_service.v1.service.RetrievalService;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
-
 @RestController
 public class Controller {
     private final IngestionService ingestionService;
@@ -24,13 +24,15 @@ public class Controller {
     }
 
     @PostMapping("ingest")
-    public void postMethodName(@RequestBody IngestionRequest ingestionRequest) {
-        ingestionService.ingest(ingestionRequest);
+    public void postMethodName(@RequestBody IngestionRequest ingestionRequest,
+            @Header(name = "HMAC-SIGNATURE") String signature) {
+        ingestionService.ingest(ingestionRequest, signature);
     }
-    
+
     @GetMapping("/retrieve")
-    public RetrievalResponse retrieve(@RequestParam("q") String query, @RequestParam(name = "k", required = false, defaultValue = "3") int topK) {
+    public RetrievalResponse retrieve(@RequestParam("q") String query,
+            @RequestParam(name = "k", required = false, defaultValue = "3") int topK) {
         return retrievalService.retrieve(new RetrievalRequest(query, topK));
     }
-    
+
 }
