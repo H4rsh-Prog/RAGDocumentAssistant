@@ -9,7 +9,7 @@ import org.springframework.ai.document.Document;
 import org.springframework.stereotype.Service;
 
 @Service
-public class ChunkHandler {
+public class MetadataAwareChunkHandler {
     public List<Document> fitMetadata(List<Document> chunks, String documentId, int contentHash, List<String> optionalTags){
         List<Document> metadataAwareChunks = new ArrayList<>();
         int i = 0;
