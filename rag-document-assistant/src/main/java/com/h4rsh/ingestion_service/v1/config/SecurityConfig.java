@@ -8,6 +8,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.logout.LogoutFilter;
 
 import com.h4rsh.ingestion_service.v1.security.filter.HmacAuthenticationFilter;
+import com.h4rsh.ingestion_service.v1.security.filter.HmacValidationFilter;
 import com.h4rsh.ingestion_service.v1.security.filter.HttpServletRequestCacheFilter;
 import com.h4rsh.ingestion_service.v1.service.HmacService;
 import com.h4rsh.ingestion_service.v1.util.JsonUtil;
@@ -30,14 +31,15 @@ public class SecurityConfig {
                 .formLogin(form -> form.disable())
 
                 .authorizeHttpRequests(authorize -> authorize
-                    .requestMatchers("/error").permitAll()
-                    .anyRequest().authenticated())
+                        .requestMatchers("/error").permitAll()
+                        .anyRequest().authenticated())
 
                 .sessionManagement(session -> session
-                    .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
                 .addFilterAfter(new HttpServletRequestCacheFilter(), LogoutFilter.class)
-                .addFilterAfter(new HmacAuthenticationFilter(hmacService, jsonUtil), HttpServletRequestCacheFilter.class)
+                .addFilterAfter(new HmacValidationFilter(jsonUtil, new HmacAuthenticationFilter(hmacService, jsonUtil)),
+                        HttpServletRequestCacheFilter.class)
 
                 .build();
     }
