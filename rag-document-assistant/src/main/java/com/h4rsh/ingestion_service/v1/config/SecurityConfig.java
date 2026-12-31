@@ -7,10 +7,20 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.logout.LogoutFilter;
 
+import com.h4rsh.ingestion_service.v1.security.filter.HmacAuthenticationFilter;
 import com.h4rsh.ingestion_service.v1.security.filter.HttpServletRequestCacheFilter;
+import com.h4rsh.ingestion_service.v1.service.HmacService;
+import com.h4rsh.ingestion_service.v1.util.JsonUtil;
 
 @Configuration
 public class SecurityConfig {
+    private final HmacService hmacService;
+    private final JsonUtil jsonUtil;
+
+    public SecurityConfig(HmacService hmacService, JsonUtil jsonUtil) {
+        this.hmacService = hmacService;
+        this.jsonUtil = jsonUtil;
+    }
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) {
@@ -27,6 +37,7 @@ public class SecurityConfig {
                     .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
                 .addFilterAfter(new HttpServletRequestCacheFilter(), LogoutFilter.class)
+                .addFilterAfter(new HmacAuthenticationFilter(hmacService, jsonUtil), HttpServletRequestCacheFilter.class)
 
                 .build();
     }
