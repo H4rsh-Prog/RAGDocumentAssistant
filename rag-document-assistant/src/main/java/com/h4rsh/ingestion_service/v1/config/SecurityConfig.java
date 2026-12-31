@@ -5,6 +5,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.logout.LogoutFilter;
+
+import com.h4rsh.ingestion_service.v1.security.filter.HttpServletRequestCacheFilter;
 
 @Configuration
 public class SecurityConfig {
@@ -22,6 +25,8 @@ public class SecurityConfig {
 
                 .sessionManagement(session -> session
                     .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
+                .addFilterAfter(new HttpServletRequestCacheFilter(), LogoutFilter.class)
 
                 .build();
     }

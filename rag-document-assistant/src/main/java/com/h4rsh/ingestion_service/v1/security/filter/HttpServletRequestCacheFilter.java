@@ -19,9 +19,9 @@ public class HttpServletRequestCacheFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-                filterChain.doFilter(new CachedBodyHttpServletRequest(request), response);
+        filterChain.doFilter(new CachedBodyHttpServletRequest(request), response);
     }
-    
+
 }
 
 class CachedBodyHttpServletRequest extends HttpServletRequestWrapper {
