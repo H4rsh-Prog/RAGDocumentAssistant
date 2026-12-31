@@ -3,10 +3,15 @@ package com.h4rsh.ingestion_service.v1.security.filter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Collections;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.h4rsh.ingestion_service.v1.dto.HmacRequest;
+import com.h4rsh.ingestion_service.v1.security.token.HmacAuthenticationToken;
 import com.h4rsh.ingestion_service.v1.service.HmacService;
 import com.h4rsh.ingestion_service.v1.util.JsonUtil;
 
@@ -41,7 +46,14 @@ public class HmacAuthenticationFilter extends OncePerRequestFilter{
 
         hmacService.validate(incomingSignature, new HmacRequest(endpoint, method, tenantId, payload));
 
+        setAuthenticatedContext(tenantId, credentials);
         filterChain.doFilter(request, response);
     }
     
+    public void setAuthenticatedContext(String principal, String credentials) {
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        Authentication auth = new HmacAuthenticationToken(principal, credentials, Collections.emptyList());
+        context.setAuthentication(auth);
+        SecurityContextHolder.setContext(context);
+    }
 }
