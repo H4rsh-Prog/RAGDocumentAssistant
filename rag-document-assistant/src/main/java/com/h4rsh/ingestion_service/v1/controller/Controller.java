@@ -12,8 +12,10 @@ import com.h4rsh.ingestion_service.v1.service.IngestionService;
 import com.h4rsh.ingestion_service.v1.service.RetrievalService;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 
 @RestController
+@RequestMapping("/v1")
 public class Controller {
     private final IngestionService ingestionService;
     private final RetrievalService retrievalService;
@@ -23,7 +25,7 @@ public class Controller {
         this.ingestionService = ingestionService;
     }
 
-    @PostMapping("ingest")
+    @PostMapping("/ingest")
     public void postMethodName(@RequestBody IngestionRequest ingestionRequest,
             @Header(name = "Authorization") String auth) {
         ingestionService.ingest(ingestionRequest, auth);
